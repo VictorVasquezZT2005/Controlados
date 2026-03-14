@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <script src="https://cdn.tailwindcss.com"></script>
+        <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+        <title>CONTROLADOS | GESTIÓN</title>
+        <script>
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        colors: {
+                            primary: "#4a8373",
+                            "primary-hover": "#5abd8b",
+                            "bg-dark": "#0a0a0f",
+                        },
+                        fontFamily: { display: ["Manrope"] },
+                    },
+                },
+            };
+        </script>
+        <style>
+            .bg-rayquaza { background: radial-gradient(circle at bottom left, #295241 0%, #0a0a0f 70%); }
+            .glass { background: rgba(22, 22, 30, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(74, 131, 115, 0.1); }
+            .table-container::-webkit-scrollbar { width: 6px; }
+            .table-container::-webkit-scrollbar-thumb { background: rgba(74, 131, 115, 0.3); border-radius: 10px; }
+            .nav-item { transition: all 0.2s ease; }
+            .nav-item:hover { background: rgba(74, 131, 115, 0.1); color: #5abd8b; }
+            select option { background: #16161e; color: white; }
+            input, select { text-transform: uppercase; }
+        </style>
+    </head>
+    <body class="bg-bg-dark bg-rayquaza text-white font-display min-h-screen flex">
+        
+        <aside class="hidden md:flex w-64 flex-col glass border-r border-white/5">
+            <div class="p-6">
+                <span class="text-primary font-[800] text-2xl tracking-tight uppercase">Controlados</span>
+            </div>
+            <nav class="flex-1 px-4 mt-4 space-y-2">
+                <a href="{% url 'dashboard' %}" class="nav-item flex items-center gap-3 p-3 text-gray-400 rounded-xl border border-transparent transition-all uppercase text-xs font-bold">
+                    <span class="material-symbols-outlined">dashboard</span> Panel Principal
+                </a>
+                <a href="#" class="flex items-center gap-3 p-3 bg-primary/10 text-primary rounded-xl border border-primary/20 font-bold uppercase text-xs">
+                    <span class="material-symbols-outlined">pill</span>Controlados
+                </a>
+                <a href="{% url 'productos_vista' %}" class="nav-item flex items-center gap-3 p-3 text-gray-400 rounded-xl border border-transparent transition-all uppercase text-xs font-bold">
+                    <span class="material-symbols-outlined">inventory_2</span> Productos
+                </a>
+            </nav>
+            <div class="p-4 border-t border-white/5">
+                <button onclick="window.location.href = '{% url 'dashboard' %}'" class="flex items-center gap-3 p-3 text-gray-400 hover:text-white w-full transition-all uppercase text-xs font-bold">
+                    <span class="material-symbols-outlined">arrow_back</span> Volver
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col overflow-hidden">
+            <header class="h-16 flex items-center justify-between px-8 glass border-b border-white/5">
+                <div class="flex items-center gap-4">
+                    <span class="material-symbols-outlined text-primary">clinical_notes</span>
+                    <h2 class="text-xl font-bold uppercase">Gestión de Controlados</h2>
+                </div>
+                <button onclick="openAddModal()" class="bg-primary hover:bg-primary-hover px-4 py-2 rounded-xl flex items-center gap-2 font-bold transition-all shadow-lg shadow-primary/20 uppercase text-xs">
+                    <span class="material-symbols-outlined text-sm">add</span> Nuevo Movimiento
+                </button>
+            </header>
+
+            <div class="flex-1 p-8 overflow-hidden flex flex-col">
+                <div class="glass rounded-3xl border border-white/5 flex-1 flex flex-col overflow-hidden">
+                    <div class="overflow-x-auto table-container">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-white/5 text-gray-400 text-[10px] uppercase tracking-widest">
+                                    <th class="px-6 py-4 font-bold">Producto / Presentación</th>
+                                    <th class="px-6 py-4 font-bold">Ingreso</th>
+                                    <th class="px-6 py-4 font-bold">Devolución</th>
+                                    <th class="px-6 py-4 font-bold">Gasto</th>
+                                    <th class="px-6 py-4 font-bold text-center text-primary">Saldo</th>
+                                    <th class="px-6 py-4 font-bold">Usuario</th>
+                                    <th class="px-6 py-4 font-bold">Fecha/Hora</th>
+                                    <th class="px-6 py-4 font-bold text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="controlados-table-body" class="divide-y divide-white/5">
+                                <tr><td colspan="8" class="px-6 py-10 text-center text-gray-500 italic uppercase text-xs">Cargando registros...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <div id="add-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+            <div class="glass w-full max-w-lg rounded-3xl p-8 shadow-2xl">
+                <h3 class="text-2xl font-bold mb-1 uppercase">Registrar Movimiento</h3>
+                <p id="user-label" class="text-[10px] text-primary font-black uppercase tracking-tighter mb-6"></p>
+                
+                <form id="controlados-form" class="space-y-4">
+                    <div>
+                        <label class="text-[10px] text-gray-400 uppercase font-bold px-1">Producto</label>
+                        <select id="select-producto" required class="w-full bg-white/5 border border-white/10 rounded-xl h-12 px-4 focus:border-primary outline-none mt-1 appearance-none font-bold">
+                            <option value="" disabled selected>CARGANDO...</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="text-[10px] text-gray-400 uppercase font-bold px-1">Seleccionar Presentación</label>
+                        <select id="select-presentacion" required class="w-full bg-white/5 border border-white/10 rounded-xl h-12 px-4 focus:border-primary outline-none mt-1 appearance-none font-bold">
+                            <option value="" disabled selected>-- SELECCIONE PRODUCTO PRIMERO --</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-[10px] text-gray-400 uppercase font-bold px-1">Ingreso</label>
+                            <input type="number" id="val-ingreso" value="0" min="0" class="w-full bg-white/5 border border-white/10 rounded-xl h-12 px-4 focus:border-primary outline-none mt-1 font-bold" oninput="calcularSaldoForm()" />
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-gray-400 uppercase font-bold px-1">Devolución</label>
+                            <input type="number" id="val-devolucion" value="0" min="0" class="w-full bg-white/5 border border-white/10 rounded-xl h-12 px-4 focus:border-primary outline-none mt-1 font-bold" oninput="calcularSaldoForm()" />
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-[10px] text-red-400 uppercase font-bold px-1">Gasto</label>
+                            <input type="number" id="val-gasto" value="0" min="0" class="w-full bg-white/5 border border-white/10 rounded-xl h-12 px-4 focus:border-primary outline-none mt-1 font-bold" oninput="calcularSaldoForm()" />
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-primary uppercase font-bold px-1">Saldo</label>
+                            <input type="number" id="val-saldo" value="0" readonly class="w-full bg-white/10 border border-white/5 rounded-xl h-12 px-4 text-primary outline-none mt-1 font-black cursor-not-allowed" />
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3 mt-6">
+                        <button type="button" onclick="closeAddModal()" class="flex-1 h-12 rounded-xl border border-white/10 hover:bg-white/5 transition-all text-xs font-bold uppercase">Cancelar</button>
+                        <button type="submit" id="btn-save" class="flex-1 h-12 rounded-xl bg-primary hover:bg-primary-hover font-bold transition-all text-xs shadow-lg shadow-primary/20 uppercase">Guardar Registro</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <script type="module">
+            import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+            import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js";
+            import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, deleteDoc, doc, getDocs } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js";
+            
+            const firebaseConfig = {
+                apiKey: "AIzaSyB5J9tL3nN5v_zDPgh6pdhAbr6IeMrdmL4",
+                authDomain: "controlados-6b956.firebaseapp.com",
+                projectId: "controlados-6b956",
+                storageBucket: "controlados-6b956.firebasestorage.app",
+                messagingSenderId: "5906453886",
+                appId: "1:5906453886:web:6277f1feb998485e188f2f",
+            };
+
+            const app = initializeApp(firebaseConfig);
+            const db = getFirestore(app);
+            const auth = getAuth(app);
+
+            let USUARIO_ACTUAL = "USUARIO"; 
+            let listaMaestraProductos = [];
+
+            // Obtener datos del usuario logueado dinámicamente
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    USUARIO_ACTUAL = user.displayName ? user.displayName.toUpperCase() : user.email.split('@')[0].toUpperCase();
+                    console.log("Sesión activa:", USUARIO_ACTUAL);
+                } else {
+                    window.location.href = "{% url 'login' %}";
+                }
+            });
+
+            window.calcularSaldoForm = () => {
+                const i = parseInt(document.getElementById("val-ingreso").value) || 0;
+                const d = parseInt(document.getElementById("val-devolucion").value) || 0;
+                const g = parseInt(document.getElementById("val-gasto").value) || 0;
+                document.getElementById("val-saldo").value = (i + d) - g;
+            };
+
+            async function cargarSelectorProductos() {
+                try {
+                    const querySnapshot = await getDocs(collection(db, "productos"));
+                    const selectProd = document.getElementById("select-producto");
+                    const selectPres = document.getElementById("select-presentacion");
+                    
+                    selectProd.innerHTML = '<option value="" disabled selected>-- SELECCIONAR PRODUCTO --</option>';
+                    selectPres.innerHTML = '<option value="" disabled selected>-- SELECCIONE PRODUCTO PRIMERO --</option>';
+                    
+                    listaMaestraProductos = [];
+                    querySnapshot.forEach((doc) => {
+                        listaMaestraProductos.push(doc.data());
+                    });
+
+                    // Agrupar nombres únicos para el primer selector
+                    const nombresUnicos = [...new Set(listaMaestraProductos.map(p => p.nombre.toUpperCase()))];
+                    
+                    nombresUnicos.forEach(nombre => {
+                        const option = document.createElement("option");
+                        option.value = nombre;
+                        option.textContent = nombre;
+                        selectProd.appendChild(option);
+                    });
+                } catch (error) {
+                    console.error("Error al cargar productos:", error);
+                }
+            }
+
+            // Evento cuando cambia el producto: Filtra y carga las presentaciones correspondientes
+            document.getElementById("select-producto").addEventListener("change", (e) => {
+                const nombreSeleccionado = e.target.value;
+                const selectPres = document.getElementById("select-presentacion");
+                
+                selectPres.innerHTML = '<option value="" disabled selected>-- SELECCIONAR PRESENTACIÓN --</option>';
+                
+                const presentacionesFiltradas = listaMaestraProductos.filter(
+                    p => p.nombre.toUpperCase() === nombreSeleccionado
+                );
+
+                presentacionesFiltradas.forEach(p => {
+                    const option = document.createElement("option");
+                    option.value = p.presentacion.toUpperCase();
+                    option.textContent = p.presentacion.toUpperCase();
+                    selectPres.appendChild(option);
+                });
+            });
+
+            // Listener de la tabla en tiempo real
+            onSnapshot(query(collection(db, "controlados"), orderBy("fechaReal", "desc")), (snapshot) => {
+                const tbody = document.getElementById("controlados-table-body");
+                tbody.innerHTML = snapshot.empty ? '<tr><td colspan="8" class="px-6 py-10 text-center text-gray-500 uppercase text-xs">Sin registros.</td></tr>' : "";
+                
+                snapshot.forEach((docSnap) => {
+                    const d = docSnap.data();
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-white/[0.02] transition-colors">
+                            <td class="px-6 py-4">
+                                <div class="font-bold text-primary uppercase text-sm">${d.nombre}</div>
+                                <div class="text-[10px] text-gray-500 uppercase">${d.presentacion}</div>
+                            </td>
+                            <td class="px-6 py-4 text-gray-400 font-bold">${d.ingreso || 0}</td>
+                            <td class="px-6 py-4 text-gray-400 font-bold">${d.devolucion || 0}</td>
+                            <td class="px-6 py-4 text-red-400/70 font-bold">${d.gasto || 0}</td>
+                            <td class="px-6 py-4 text-center">
+                                <span class="bg-primary/10 text-primary px-3 py-1 rounded-full font-black border border-primary/20">${d.saldo}</span>
+                            </td>
+                            <td class="px-6 py-4 text-[10px] font-bold text-gray-400 uppercase">${d.usuario || "S/N"}</td>
+                            <td class="px-6 py-4 text-gray-500 text-[10px] font-mono">${d.fechaHora}</td>
+                            <td class="px-6 py-4 text-right">
+                                <button onclick="deleteControlado('${docSnap.id}')" class="p-2 hover:bg-red-500/20 rounded-lg text-red-400 transition-all">
+                                    <span class="material-symbols-outlined text-sm">delete</span>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            });
+
+            // Guardar registro
+            document.getElementById("controlados-form").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById("btn-save");
+                btn.disabled = true;
+
+                const nombre = document.getElementById("select-producto").value;
+                const presentacion = document.getElementById("select-presentacion").value;
+                const ingreso = parseInt(document.getElementById("val-ingreso").value) || 0;
+                const devolucion = parseInt(document.getElementById("val-devolucion").value) || 0;
+                const gasto = parseInt(document.getElementById("val-gasto").value) || 0;
+                const saldo = parseInt(document.getElementById("val-saldo").value) || 0;
+
+                const fechaStr = new Date().toLocaleString('es-ES', { 
+                    day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true 
+                }).toUpperCase();
+
+                try {
+                    await addDoc(collection(db, "controlados"), {
+                        nombre, presentacion, ingreso, devolucion, gasto, saldo,
+                        usuario: USUARIO_ACTUAL,
+                        fechaHora: fechaStr,
+                        fechaReal: serverTimestamp()
+                    });
+                    closeAddModal();
+                    e.target.reset();
+                } catch (err) { alert("ERROR AL GUARDAR: " + err.message); }
+                finally { btn.disabled = false; }
+            });
+
+            window.deleteControlado = async (id) => {
+                if(confirm("¿ELIMINAR ESTE REGISTRO?")) {
+                    try {
+                        await deleteDoc(doc(db, "controlados", id));
+                    } catch (err) { alert("ERROR AL ELIMINAR: " + err.message); }
+                }
+            };
+
+            window.openAddModal = () => {
+                cargarSelectorProductos();
+                document.getElementById("user-label").textContent = "REGISTRADO POR: " + USUARIO_ACTUAL;
+                document.getElementById("add-modal").classList.replace("hidden", "flex");
+                calcularSaldoForm();
+            };
+            window.closeAddModal = () => document.getElementById("add-modal").classList.replace("flex", "hidden");
+        </script>
+    </body>
+</html>

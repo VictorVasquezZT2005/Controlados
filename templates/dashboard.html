@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <script src="https://cdn.tailwindcss.com"></script>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap"
+            rel="stylesheet"
+        />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined"
+            rel="stylesheet"
+        />
+        <title>DASHBOARD | CONTROLADOS</title>
+        <script>
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        colors: {
+                            primary: "#4a8373",
+                            "primary-hover": "#5abd8b",
+                            "bg-dark": "#0a0a0f",
+                            night: "#3b4a83",
+                            morning: "#f59e0b",
+                        },
+                        fontFamily: { display: ["Manrope"] },
+                    },
+                },
+            };
+        </script>
+        <style>
+            .bg-rayquaza {
+                background: radial-gradient(
+                    circle at bottom left,
+                    #295241 0%,
+                    #0a0a0f 70%
+                );
+            }
+            .glass {
+                background: rgba(22, 22, 30, 0.7);
+                backdrop-filter: blur(10px);
+                border: 1px solid rgba(74, 131, 115, 0.1);
+            }
+            .modal-bg {
+                background: rgba(0, 0, 0, 0.8);
+                backdrop-filter: blur(4px);
+            }
+            .switch {
+                position: relative;
+                display: inline-block;
+                width: 50px;
+                height: 26px;
+            }
+            .switch input {
+                opacity: 0;
+                width: 0;
+                height: 0;
+            }
+            .slider {
+                position: absolute;
+                cursor: pointer;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background-color: #333;
+                transition: 0.4s;
+                border-radius: 34px;
+            }
+            .slider:before {
+                position: absolute;
+                content: "";
+                height: 18px;
+                width: 18px;
+                left: 4px;
+                bottom: 4px;
+                background-color: white;
+                transition: 0.4s;
+                border-radius: 50%;
+            }
+            input:checked + .slider {
+                background-color: #4a8373;
+            }
+            input:checked + .slider:before {
+                transform: translateX(24px);
+            }
+
+            #profile-modal {
+                display: none;
+            }
+            #profile-modal.flex {
+                display: flex;
+            }
+
+            /* Estilo para items de menú interactivos */
+            .nav-item {
+                transition: all 0.2s ease;
+            }
+            .nav-item:hover {
+                background: rgba(74, 131, 115, 0.1);
+                color: #5abd8b;
+            }
+        </style>
+    </head>
+    <body
+        class="bg-bg-dark bg-rayquaza text-white font-display min-h-screen flex"
+    >
+        <aside
+            class="hidden md:flex w-64 flex-col glass border-r border-white/5"
+        >
+            <div class="p-6">
+                <span class="text-primary font-[800] text-2xl tracking-tight"
+                    >CONTROLADOS</span
+                >
+            </div>
+
+            <nav class="flex-1 px-4 mt-4 space-y-2">
+                <a
+                    href="#"
+                    class="flex items-center gap-3 p-3 bg-primary/10 text-primary rounded-xl border border-primary/20 font-semibold"
+                >
+                    <span class="material-symbols-outlined">dashboard</span>
+                    Panel Principal
+                </a>
+
+                <a
+                    href="{% url 'controlados_vista' %}"
+                    class="nav-item flex items-center gap-3 p-3 text-gray-400 rounded-xl border border-transparent"
+                >
+                    <span class="material-symbols-outlined">pill</span>
+                    Controlados
+                </a>
+
+                <a
+                    href="{% url 'productos_vista' %}"
+                    class="nav-item flex items-center gap-3 p-3 text-gray-400 rounded-xl border border-transparent"
+                >
+                    <span class="material-symbols-outlined">inventory_2</span>
+                    Productos
+                </a>
+
+                <div
+                    id="shift-sidebar-card"
+                    class="mt-8 p-4 rounded-2xl glass border border-white/5"
+                >
+                    <p
+                        class="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-2"
+                    >
+                        Estado de Turno
+                    </p>
+                    <div class="flex items-center gap-3">
+                        <span id="shift-icon" class="material-symbols-outlined"
+                            >wb_sunny</span
+                        >
+                        <div>
+                            <p
+                                id="shift-text"
+                                class="text-sm font-bold leading-tight"
+                            >
+                                Cargando...
+                            </p>
+                            <p
+                                id="shift-time"
+                                class="text-[10px] text-gray-400"
+                            >
+                                --:-- - --:--
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="p-4 border-t border-white/5">
+                <button
+                    onclick="logout()"
+                    class="flex items-center gap-3 p-3 text-red-400 hover:bg-red-400/10 w-full rounded-xl transition-all"
+                >
+                    <span class="material-symbols-outlined">logout</span> Cerrar
+                    Sesión
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col">
+            <header
+                class="h-16 flex items-center justify-between px-8 glass border-b border-white/5"
+            >
+                <div class="flex items-center gap-6">
+                    <h2 class="text-xl font-semibold">
+                        Bienvenido,
+                        <span id="display-name-header" class="text-primary"
+                            >Usuario</span
+                        >
+                    </h2>
+                    <div
+                        id="shift-badge"
+                        class="px-3 py-1 rounded-full text-[11px] font-bold border flex items-center gap-2"
+                    >
+                        <span class="relative flex h-2 w-2">
+                            <span
+                                class="animate-ping absolute inline-flex h-full w-full rounded-full bg-current opacity-75"
+                            ></span>
+                            <span
+                                class="relative inline-flex rounded-full h-2 w-2 bg-current"
+                            ></span>
+                        </span>
+                        <span id="shift-badge-text">ACTIVO</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <div
+                        class="flex items-center gap-3 px-4 py-2 bg-white/5 rounded-2xl border border-white/5"
+                    >
+                        <span
+                            class="text-[11px] font-bold text-gray-400 uppercase"
+                            >Turno 24h</span
+                        >
+                        <label class="switch">
+                            <input
+                                type="checkbox"
+                                id="shift-24h"
+                                onchange="toggle24h()"
+                            />
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <button
+                        onclick="toggleModal()"
+                        class="size-10 bg-primary hover:bg-primary-hover rounded-full flex items-center justify-center font-bold shadow-lg shadow-primary/20 transition-transform active:scale-90"
+                    >
+                        <span id="initial-avatar">U</span>
+                    </button>
+                </div>
+            </header>
+
+            <div
+                class="flex-1 flex flex-col items-center justify-center p-6 text-center"
+            >
+                <div class="animate-in fade-in zoom-in duration-700">
+                    <div
+                        class="inline-flex items-center justify-center size-20 bg-primary/10 rounded-full mb-6 text-primary"
+                    >
+                        <span
+                            id="welcome-icon"
+                            class="material-symbols-outlined text-4xl"
+                            >verified_user</span
+                        >
+                    </div>
+                    <h1 class="text-5xl font-[800] mb-4">
+                        ¡Hola, <span id="display-name-welcome">Usuario</span>!
+                    </h1>
+                    <p class="text-gray-400 text-lg max-w-sm mx-auto">
+                        Tu sesión está activa en el
+                        <span
+                            id="welcome-shift-text"
+                            class="text-primary font-bold"
+                            >...</span
+                        >.
+                    </p>
+                    <div
+                        class="mt-8 py-4 px-8 glass inline-block rounded-3xl border border-primary/20"
+                    >
+                        <span
+                            id="digital-clock"
+                            class="text-4xl font-mono font-bold tracking-widest text-primary"
+                            >00:00:00 AM</span
+                        >
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <div
+            id="profile-modal"
+            class="fixed inset-0 modal-bg z-50 items-center justify-center p-4"
+        >
+            <div class="glass w-full max-w-md rounded-3xl p-8 shadow-2xl">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-bold">Editar Perfil</h3>
+                    <button
+                        onclick="toggleModal()"
+                        class="text-gray-400 hover:text-white transition-colors"
+                    >
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+                <form id="edit-profile-form" class="space-y-5">
+                    <div>
+                        <label
+                            class="block text-sm font-semibold text-primary mb-2"
+                            >Nombre de Usuario</label
+                        >
+                        <input
+                            type="text"
+                            id="new-name"
+                            required
+                            class="w-full bg-white/5 border border-white/10 rounded-xl h-12 px-4 focus:border-primary outline-none"
+                        />
+                    </div>
+                    <div>
+                        <label
+                            class="block text-sm font-semibold text-primary mb-2"
+                            >Correo (Solo lectura)</label
+                        >
+                        <input
+                            type="email"
+                            id="user-email"
+                            readonly
+                            class="w-full bg-white/5 border border-white/5 rounded-xl h-12 px-4 text-gray-500 cursor-not-allowed outline-none"
+                        />
+                    </div>
+                    <button
+                        type="submit"
+                        id="save-btn"
+                        class="w-full h-12 bg-primary hover:bg-primary-hover text-white font-bold rounded-xl transition-all mt-4"
+                    >
+                        Guardar Cambios
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <script type="module">
+            import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+            import {
+                getAuth,
+                signOut,
+                onAuthStateChanged,
+                updateProfile,
+            } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js";
+            import {
+                getFirestore,
+                doc,
+                setDoc,
+            } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js";
+
+            const firebaseConfig = {
+                apiKey: "AIzaSyB5J9tL3nN5v_zDPgh6pdhAbr6IeMrdmL4",
+                authDomain: "controlados-6b956.firebaseapp.com",
+                projectId: "controlados-6b956",
+                storageBucket: "controlados-6b956.firebasestorage.app",
+                messagingSenderId: "5906453886",
+                appId: "1:5906453886:web:6277f1feb998485e188f2f",
+            };
+
+            const app = initializeApp(firebaseConfig);
+            const auth = getAuth(app);
+            const db = getFirestore(app);
+
+            // Selectores
+            const shiftIcon = document.getElementById("shift-icon");
+            const shiftText = document.getElementById("shift-text");
+            const shiftBadge = document.getElementById("shift-badge");
+            const shiftBadgeText = document.getElementById("shift-badge-text");
+            const welcomeShift = document.getElementById("welcome-shift-text");
+            const shiftTime = document.getElementById("shift-time");
+            const check24h = document.getElementById("shift-24h");
+
+            function updateShift() {
+                const now = new Date();
+                const minutes = now.getHours() * 60 + now.getMinutes();
+                const is24h = check24h.checked;
+
+                if (is24h) {
+                    setShiftUI(
+                        "all_inclusive",
+                        "Turno 24 Horas",
+                        "border-primary text-primary",
+                        "FULL 24H",
+                        "Turno Especial de 24 Horas",
+                        "06:30 AM - 06:30 AM",
+                        "text-primary",
+                    );
+                } else if (minutes >= 390 && minutes < 1110) {
+                    setShiftUI(
+                        "wb_sunny",
+                        "Turno Mañana",
+                        "border-morning text-morning",
+                        "MAÑANA",
+                        "Turno Mañana",
+                        "06:30 AM - 06:30 PM",
+                        "text-morning",
+                    );
+                } else {
+                    setShiftUI(
+                        "dark_mode",
+                        "Turno Noche",
+                        "border-night text-night",
+                        "NOCHE",
+                        "Turno Noche",
+                        "06:30 PM - 06:30 AM",
+                        "text-night",
+                    );
+                }
+            }
+
+            function setShiftUI(
+                icon,
+                text,
+                badgeClass,
+                badgeTxt,
+                welcomeTxt,
+                timeRange,
+                iconColor,
+            ) {
+                shiftIcon.textContent = icon;
+                shiftIcon.className = `material-symbols-outlined ${iconColor}`;
+                shiftText.textContent = text;
+                shiftBadge.className = `px-3 py-1 rounded-full text-[11px] font-bold border flex items-center gap-2 ${badgeClass}`;
+                shiftBadgeText.textContent = badgeTxt;
+                welcomeShift.textContent = welcomeTxt;
+                shiftTime.textContent = timeRange;
+            }
+
+            function updateClock() {
+                document.getElementById("digital-clock").textContent =
+                    new Date().toLocaleTimeString("es-ES", { 
+                        hour: '2-digit', 
+                        minute: '2-digit', 
+                        second: '2-digit', 
+                        hour12: true 
+                    }).toUpperCase();
+                updateShift();
+            }
+
+            window.toggle24h = () => {
+                localStorage.setItem("shift24h", check24h.checked);
+                updateShift();
+            };
+
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    document.getElementById("user-email").value = user.email;
+                    updateUI(user.displayName || "Usuario");
+                } else {
+                    window.location.href = "/";
+                }
+            });
+
+            function updateUI(name) {
+                document.getElementById("display-name-header").textContent =
+                    name;
+                document.getElementById("display-name-welcome").textContent =
+                    name;
+                document.getElementById("new-name").value = name;
+                document.getElementById("initial-avatar").textContent = name
+                    .charAt(0)
+                    .toUpperCase();
+            }
+
+            window.toggleModal = () =>
+                document
+                    .getElementById("profile-modal")
+                    .classList.toggle("flex");
+
+            window.logout = async () => {
+                await signOut(auth);
+                window.location.href = "/";
+            };
+
+            document
+                .getElementById("edit-profile-form")
+                .addEventListener("submit", async (e) => {
+                    e.preventDefault();
+                    const newName = document.getElementById("new-name").value;
+                    const saveBtn = document.getElementById("save-btn");
+                    saveBtn.innerText = "Guardando...";
+                    try {
+                        await updateProfile(auth.currentUser, {
+                            displayName: newName,
+                        });
+                        await setDoc(
+                            doc(db, "users", auth.currentUser.uid),
+                            { displayName: newName },
+                            { merge: true },
+                        );
+                        updateUI(newName);
+                        toggleModal();
+                    } catch (e) {
+                        alert(e.message);
+                    }
+                    saveBtn.innerText = "Guardar Cambios";
+                });
+
+            if (localStorage.getItem("shift24h") === "true")
+                check24h.checked = true;
+            setInterval(updateClock, 1000);
+            updateClock();
+        </script>
+    </body>
+</html>

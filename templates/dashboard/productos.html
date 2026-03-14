@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <script src="https://cdn.tailwindcss.com"></script>
+        <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+        <title>PRODUCTOS | CONTROLADOS</title>
+        <script>
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        colors: {
+                            primary: "#4a8373",
+                            "primary-hover": "#5abd8b",
+                            "bg-dark": "#0a0a0f",
+                        },
+                        fontFamily: { display: ["Manrope"] },
+                    },
+                },
+            };
+        </script>
+        <style>
+            .bg-rayquaza { background: radial-gradient(circle at bottom left, #295241 0%, #0a0a0f 70%); }
+            .glass { background: rgba(22, 22, 30, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(74, 131, 115, 0.1); }
+            .table-container::-webkit-scrollbar { width: 6px; }
+            .table-container::-webkit-scrollbar-thumb { background: rgba(74, 131, 115, 0.3); border-radius: 10px; }
+            .nav-item { transition: all 0.2s ease; }
+            .nav-item:hover { background: rgba(74, 131, 115, 0.1); color: #5abd8b; }
+            /* Forzar visualización en mayúsculas mientras se escribe */
+            input { text-transform: uppercase; }
+        </style>
+    </head>
+    <body class="bg-bg-dark bg-rayquaza text-white font-display min-h-screen flex">
+        
+        <aside class="hidden md:flex w-64 flex-col glass border-r border-white/5">
+            <div class="p-6">
+                <span class="text-primary font-[800] text-2xl tracking-tight uppercase">Controlados</span>
+            </div>
+            <nav class="flex-1 px-4 mt-4 space-y-2">
+                <a href="{% url 'dashboard' %}" class="nav-item flex items-center gap-3 p-3 text-gray-400 rounded-xl border border-transparent transition-all uppercase text-xs font-bold">
+                    <span class="material-symbols-outlined">dashboard</span> Panel Principal
+                </a>
+                <a href="{% url 'controlados_vista' %}" class="nav-item flex items-center gap-3 p-3 text-gray-400 rounded-xl border border-transparent transition-all uppercase text-xs font-bold">
+                    <span class="material-symbols-outlined">pill</span> Controlados
+                </a>
+                <a href="#" class="flex items-center gap-3 p-3 bg-primary/10 text-primary rounded-xl border border-primary/20 font-bold uppercase text-xs">
+                    <span class="material-symbols-outlined">inventory_2</span> Productos
+                </a>
+            </nav>
+            <div class="p-4 border-t border-white/5">
+                <button onclick="window.location.href = '{% url 'dashboard' %}'" class="flex items-center gap-3 p-3 text-gray-400 hover:text-white w-full transition-all uppercase text-xs font-bold">
+                    <span class="material-symbols-outlined">arrow_back</span> Volver
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col overflow-hidden">
+            <header class="h-16 flex items-center justify-between px-8 glass border-b border-white/5">
+                <div class="flex items-center gap-4">
+                    <span class="material-symbols-outlined text-primary">inventory_2</span>
+                    <h2 class="text-xl font-bold uppercase">Gestión de Productos</h2>
+                </div>
+                <button onclick="openProductModal()" class="bg-primary hover:bg-primary-hover px-4 py-2 rounded-xl flex items-center gap-2 font-bold transition-all shadow-lg shadow-primary/20 uppercase text-xs">
+                    <span class="material-symbols-outlined text-sm">add</span> Nuevo Producto
+                </button>
+            </header>
+
+            <div class="flex-1 p-8 overflow-hidden flex flex-col">
+                <div class="glass rounded-3xl border border-white/5 flex-1 flex flex-col overflow-hidden">
+                    <div class="overflow-x-auto table-container">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-white/5 text-gray-400 text-[10px] uppercase tracking-widest">
+                                    <th class="px-6 py-4 font-bold">Nombre del Producto</th>
+                                    <th class="px-6 py-4 font-bold">Presentación</th>
+                                    <th class="px-6 py-4 font-bold text-center">Fecha de Registro</th>
+                                    <th class="px-6 py-4 font-bold text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="products-table-body" class="divide-y divide-white/5">
+                                <tr><td colspan="4" class="px-6 py-10 text-center text-gray-500 italic uppercase text-xs">Cargando productos registrados...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <div id="product-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+            <div class="glass w-full max-w-md rounded-3xl p-8 shadow-2xl">
+                <h3 class="text-2xl font-bold mb-6 uppercase">Nuevo Producto</h3>
+                
+                <form id="add-product-form" class="space-y-5">
+                    <div>
+                        <label class="text-[10px] text-gray-400 uppercase font-bold px-1">Nombre</label>
+                        <input type="text" id="prod-nombre" required placeholder="EJ: FENTANILO" class="w-full bg-white/5 border border-white/10 rounded-xl h-12 px-4 focus:border-primary outline-none mt-1 font-bold" />
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-gray-400 uppercase font-bold px-1">Presentación</label>
+                        <input type="text" id="prod-presentacion" required placeholder="EJ: AMPOLLA 0.5MG/10ML" class="w-full bg-white/5 border border-white/10 rounded-xl h-12 px-4 focus:border-primary outline-none mt-1 font-bold" />
+                    </div>
+                    <div class="flex gap-3 pt-2">
+                        <button type="button" onclick="closeProductModal()" class="flex-1 h-12 rounded-xl border border-white/10 hover:bg-white/5 transition-all text-xs font-bold uppercase">Cancelar</button>
+                        <button type="submit" class="flex-1 h-12 rounded-xl bg-primary hover:bg-primary-hover font-bold transition-all text-xs shadow-lg shadow-primary/20 uppercase">Guardar Producto</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <script type="module">
+            import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+            import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js";
+            
+            const firebaseConfig = {
+                apiKey: "AIzaSyB5J9tL3nN5v_zDPgh6pdhAbr6IeMrdmL4",
+                authDomain: "controlados-6b956.firebaseapp.com",
+                projectId: "controlados-6b956",
+                storageBucket: "controlados-6b956.firebasestorage.app",
+                messagingSenderId: "5906453886",
+                appId: "1:5906453886:web:6277f1feb998485e188f2f",
+            };
+
+            const app = initializeApp(firebaseConfig);
+            const db = getFirestore(app);
+            
+            // ACTUALIZADO: Referencia a la colección 'productos' en minúsculas
+            const collectionRef = collection(db, "productos");
+
+            // CARGAR DATOS EN TIEMPO REAL
+            const q = query(collectionRef, orderBy("creadoEn", "desc"));
+            onSnapshot(q, (snapshot) => {
+                const tbody = document.getElementById("products-table-body");
+                tbody.innerHTML = "";
+                
+                if (snapshot.empty) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="px-6 py-10 text-center text-gray-500 italic uppercase text-xs">No hay productos en el catálogo.</td></tr>';
+                    return;
+                }
+
+                snapshot.forEach((docSnap) => {
+                    const data = docSnap.data();
+                    const fecha = data.creadoEn?.toDate().toLocaleDateString('es-ES', {
+                        day: '2-digit', month: '2-digit', year: 'numeric'
+                    }) || '---';
+
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-white/[0.02] transition-colors">
+                            <td class="px-6 py-4 font-bold text-primary uppercase text-sm">${data.nombre}</td>
+                            <td class="px-6 py-4 text-gray-300 uppercase text-sm">${data.presentacion}</td>
+                            <td class="px-6 py-4 text-gray-500 text-center text-[10px] font-mono">${fecha}</td>
+                            <td class="px-6 py-4 text-right">
+                                <button onclick="deleteProduct('${docSnap.id}')" class="p-2 hover:bg-red-500/20 rounded-lg text-red-400 transition-all">
+                                    <span class="material-symbols-outlined text-sm">delete</span>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            });
+
+            // GUARDAR NUEVO PRODUCTO
+            document.getElementById("add-product-form").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                
+                const nombre = document.getElementById("prod-nombre").value.trim().toUpperCase();
+                const presentacion = document.getElementById("prod-presentacion").value.trim().toUpperCase();
+
+                if(!nombre || !presentacion) return;
+
+                try {
+                    await addDoc(collectionRef, {
+                        nombre,
+                        presentacion,
+                        creadoEn: serverTimestamp()
+                    });
+                    e.target.reset();
+                    closeProductModal();
+                } catch (error) {
+                    alert("Error: " + error.message);
+                }
+            });
+
+            // ELIMINAR REGISTRO
+            window.deleteProduct = async (id) => {
+                if (confirm("⚠️ ¿Deseas eliminar este producto permanentemente?")) {
+                    try {
+                        // ACTUALIZADO: Nombre de colección 'productos' en minúsculas
+                        await deleteDoc(doc(db, "productos", id));
+                    } catch (error) {
+                        alert("Error al eliminar: " + error.message);
+                    }
+                }
+            };
+
+            // MODAL
+            window.openProductModal = () => document.getElementById("product-modal").classList.replace("hidden", "flex");
+            window.closeProductModal = () => document.getElementById("product-modal").classList.replace("flex", "hidden");
+        </script>
+    </body>
+</html>
